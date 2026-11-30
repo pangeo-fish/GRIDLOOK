@@ -1,0 +1,48 @@
+{
+  "shape": [
+    78320
+  ],
+  "data_type": "float32",
+  "chunk_grid": {
+    "name": "regular",
+    "configuration": {
+      "chunk_shape": [
+        78320
+      ]
+    }
+  },
+  "chunk_key_encoding": {
+    "name": "default",
+    "configuration": {
+      "separator": "/"
+    }
+  },
+  "fill_value": "NaN",
+  "codecs": [
+    {
+      "name": "bytes",
+      "configuration": {
+        "endian": "little"
+      }
+    },
+    {
+      "name": "zstd",
+      "configuration": {
+        "level": 0,
+        "checksum": false
+      }
+    }
+  ],
+  "attributes": {
+    "units": "m",
+    "positive": "down",
+    "long_name": "depth recorded by the tag",
+    "source": "inputs/A19845/dst.csv of this study, made by scripts/build_inputs.py from the archival detections of the European Tracking Network (ETN, https://www.lifewatch.be/etn/parquet/, project shad_scheldt_dst; read mode ETN); 1-minute record, pressure in dbar (labelled Pa in ETN) used as metres; depth_m = pressure_raw - 1.87 m (median pressure before release), clipped at 0"
+  },
+  "dimension_names": [
+    "tag_time"
+  ],
+  "zarr_format": 3,
+  "node_type": "array",
+  "storage_transformers": []
+}
