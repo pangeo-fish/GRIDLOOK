@@ -9,6 +9,7 @@ import {
   timeSeriesCoordinate,
   timeSeriesNames,
   timeTicks,
+  zoomedRange,
 } from "@/lib/data/timeSeries.ts";
 import type { TDataSource } from "@/lib/types/GlobeTypes.ts";
 
@@ -154,4 +155,19 @@ it("puts the ticks of a time axis at round hours or days", () => {
   const year = timeTicks(0, 466 * DAY);
   expect(year.ticks.length).toBeLessThanOrEqual(5);
   expect(year.ticks.every((tick) => tick.value % DAY === 0)).toBe(true);
+});
+
+it("zooms a period around a time, within the record", () => {
+  const record: [number, number] = [0, 10 * DAY];
+  // in: the time under the pointer keeps its place on the axis
+  const [min, max] = zoomedRange([0, 10 * DAY], 2 * DAY, 0.5, record, HOUR);
+  expect(max - min).toBe(5 * DAY);
+  expect((2 * DAY - min) / (max - min)).toBeCloseTo(0.2);
+  // out: never beyond the record, however far
+  expect(zoomedRange([2 * DAY, 4 * DAY], 3 * DAY, 100, record, HOUR)).toEqual(
+    record
+  );
+  // in: never shorter than the minimum span, and the edge stays inside
+  const [low, high] = zoomedRange([0, DAY], 0, 0.000001, record, HOUR);
+  expect([low, high - low]).toEqual([0, HOUR]);
 });

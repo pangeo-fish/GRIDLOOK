@@ -178,6 +178,24 @@ export function nearestPointIndex(
 }
 
 /**
+ * The period [min, max] scaled by `factor` (below 1 zooms in) around `at`,
+ * which keeps its place on the axis. It stays within `limits` and never gets
+ * shorter than `minSpan`.
+ */
+export function zoomedRange(
+  [min, max]: [number, number],
+  at: number,
+  factor: number,
+  [first, last]: [number, number],
+  minSpan: number
+): [number, number] {
+  const span = Math.min(Math.max((max - min) * factor, minSpan), last - first);
+  const share = max > min ? (at - min) / (max - min) : 0.5;
+  const start = Math.min(Math.max(at - span * share, first), last - span);
+  return [start, start + span];
+}
+
+/**
  * The points from the last one before `min` to the first one after `max`,
  * so that the line reaches both edges of the period.
  */
