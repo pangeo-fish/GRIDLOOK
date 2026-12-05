@@ -86,6 +86,15 @@ export function timeSeriesNames(datasources: Record<string, TDataSource>) {
   });
 }
 
+/**
+ * Whether a series is shown before the user chooses: those with units, which
+ * are the measurements; the others are often counters and flags. When none has
+ * units, all are shown, so that the panel is not empty.
+ */
+export function shownByDefault(all: TTimeSeries[], series: TTimeSeries) {
+  return !all.some((item) => item.units) || Boolean(series.units);
+}
+
 /** A time series has no cells to draw: it is not offered for the globe. */
 export function hideTimeSeries(datasources: Record<string, TDataSource>) {
   for (const varname of timeSeriesNames(datasources)) {
@@ -175,6 +184,24 @@ export function nearestPointIndex(
   return time - points[after - 1].x <= points[after].x - time
     ? after - 1
     : after;
+}
+
+/**
+ * The period [min, max] scaled by `factor` (below 1 zooms in) around `at`,
+ * which keeps its place on the axis. It stays within `limits` and never gets
+ * shorter than `minSpan`.
+ */
+export function zoomedRange(
+  [min, max]: [number, number],
+  at: number,
+  factor: number,
+  [first, last]: [number, number],
+  minSpan: number
+): [number, number] {
+  const span = Math.min(Math.max((max - min) * factor, minSpan), last - first);
+  const share = max > min ? (at - min) / (max - min) : 0.5;
+  const start = Math.min(Math.max(at - span * share, first), last - span);
+  return [start, start + span];
 }
 
 /**

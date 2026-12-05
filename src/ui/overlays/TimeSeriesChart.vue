@@ -16,6 +16,7 @@ import {
   pointsInRange,
   timeTicks,
   type TTimeSeries,
+  zoomedRange,
 } from "@/lib/data/timeSeries.ts";
 import { formatValue } from "@/utils/formatValue.ts";
 
@@ -25,6 +26,15 @@ const props = defineProps<{
   now?: number;
   // first and last time to show; the whole series when unset
   range?: [number, number];
+}>();
+
+const emit = defineEmits<{
+  // the line is being dragged to this time
+  preview: [time: number];
+  // the line was dropped at this time
+  commit: [time: number];
+  // the period to show; undefined for the default one
+  zoom: [range: [number, number] | undefined];
 }>();
 
 Chart.register(
@@ -173,6 +183,56 @@ watch(
   }
 );
 
+const MIN_SPAN = 60000;
+let dragging = false;
+
+// the time under the pointer, within the period shown
+function timeAt(event: PointerEvent | WheelEvent) {
+  const bounds = timeBounds();
+  const scale = chart?.scales.x;
+  const rect = canvasRef.value!.getBoundingClientRect();
+  const time = scale?.getValueForPixel(event.clientX - rect.left);
+  return Math.min(Math.max(time ?? bounds.min, bounds.min), bounds.max);
+}
+
+function onPointerDown(event: PointerEvent) {
+  dragging = true;
+  canvasRef.value!.setPointerCapture(event.pointerId);
+  emit("preview", timeAt(event));
+}
+
+function onPointerMove(event: PointerEvent) {
+  if (dragging) {
+    emit("preview", timeAt(event));
+  }
+}
+
+function onPointerUp(event: PointerEvent) {
+  if (dragging) {
+    dragging = false;
+    emit("commit", timeAt(event));
+  }
+}
+
+// the wheel zooms around the pointer
+function onWheel(event: WheelEvent) {
+  const points = props.series.points;
+  if (points.length < 2) {
+    return;
+  }
+  const bounds = timeBounds();
+  emit(
+    "zoom",
+    zoomedRange(
+      [bounds.min, bounds.max],
+      timeAt(event),
+      event.deltaY > 0 ? 1.25 : 0.8,
+      [points[0].x, points[points.length - 1].x],
+      MIN_SPAN
+    )
+  );
+}
+
 onMounted(createChart);
 
 onBeforeUnmount(() => {
@@ -197,6 +257,12 @@ onBeforeUnmount(() => {
         ref="canvasRef"
         role="img"
         :aria-label="`Time series of ${series.label}`"
+        @pointerdown="onPointerDown"
+        @pointermove="onPointerMove"
+        @pointerup="onPointerUp"
+        @pointercancel="onPointerUp"
+        @wheel.prevent="onWheel"
+        @dblclick="emit('zoom', undefined)"
       />
     </div>
   </div>
@@ -206,5 +272,7 @@ onBeforeUnmount(() => {
 .time-series-canvas {
   position: relative;
   height: 110px;
+  /* the pointer drags the line instead of scrolling the page */
+  touch-action: none;
 }
 </style>
