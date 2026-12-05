@@ -6,6 +6,7 @@ import {
   nearestPointIndex,
   pointsInRange,
   seriesPoints,
+  shownByDefault,
   timeSeriesCoordinate,
   timeSeriesNames,
   timeTicks,
@@ -170,4 +171,25 @@ it("zooms a period around a time, within the record", () => {
   // in: never shorter than the minimum span, and the edge stays inside
   const [low, high] = zoomedRange([0, DAY], 0, 0.000001, record, HOUR);
   expect([low, high - low]).toEqual([0, HOUR]);
+});
+
+it("shows the series with units first, or all when none has units", () => {
+  const series = (name: string, units?: string) => ({
+    name,
+    label: name,
+    units,
+    reversed: false,
+    points: [],
+  });
+  const mixed = [series("depth", "m"), series("flag"), series("count")];
+  expect(mixed.map((item) => shownByDefault(mixed, item))).toEqual([
+    true,
+    false,
+    false,
+  ]);
+  const plain = [series("flag"), series("count")];
+  expect(plain.map((item) => shownByDefault(plain, item))).toEqual([
+    true,
+    true,
+  ]);
 });

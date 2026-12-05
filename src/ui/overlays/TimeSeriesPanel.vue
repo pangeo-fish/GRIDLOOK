@@ -8,6 +8,7 @@ import { currentLevel } from "@/lib/data/levels.ts";
 import { decodeTime, isTimeUnits } from "@/lib/data/timeHandling.ts";
 import {
   loadTimeSeries,
+  shownByDefault,
   timeSeriesNames,
   type TTimeSeries,
 } from "@/lib/data/timeSeries.ts";
@@ -46,6 +47,22 @@ const seriesKey = computed(() => {
 // shallow: the points are plain data, far too many to make reactive
 const series = shallowRef<TTimeSeries[]>([]);
 
+// what the user chose to show, by series name; the default for the others
+const shown = ref<Record<string, boolean>>({});
+
+function isShown(item: TTimeSeries) {
+  return shown.value[item.name] ?? shownByDefault(series.value, item);
+}
+
+const visibleSeries = computed(() => series.value.filter(isShown));
+
+function toggleSeries(item: TTimeSeries, event: Event) {
+  shown.value = {
+    ...shown.value,
+    [item.name]: (event.target as HTMLInputElement).checked,
+  };
+}
+
 watch(
   seriesKey,
   async (key) => {
@@ -63,6 +80,7 @@ watch(
     // another dataset may have been opened meanwhile
     if (key === seriesKey.value) {
       series.value = loaded;
+      shown.value = {};
     }
   },
   { immediate: true }
@@ -145,7 +163,7 @@ function toggleWholeRecord() {
   >
     <CollapsibleCard title="Time series">
       <TimeSeriesChart
-        v-for="item in series"
+        v-for="item in visibleSeries"
         :key="item.name"
         :series="item"
         :now="pickedTime ?? mapTime?.now"
@@ -154,6 +172,23 @@ function toggleWholeRecord() {
         @commit="commitTime"
         @zoom="zoomRange = $event"
       />
+      <details v-if="series.length > 1" class="is-size-7 px-2 mb-1">
+        <summary>
+          Series ({{ visibleSeries.length }}/{{ series.length }})
+        </summary>
+        <label
+          v-for="item in series"
+          :key="item.name"
+          class="checkbox is-block"
+        >
+          <input
+            type="checkbox"
+            :checked="isShown(item)"
+            @change="toggleSeries(item, $event)"
+          />
+          {{ item.label }}
+        </label>
+      </details>
       <div class="is-flex is-justify-content-space-between is-size-7 px-2">
         <label class="checkbox">
           <input
@@ -178,6 +213,9 @@ function toggleWholeRecord() {
   left: 8px;
   bottom: 8px;
   width: min(26rem, calc(100% - 16px));
+  /* many series: the panel scrolls instead of leaving the screen */
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
   z-index: 5;
 }
 

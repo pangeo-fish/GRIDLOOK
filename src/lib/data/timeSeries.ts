@@ -86,6 +86,15 @@ export function timeSeriesNames(datasources: Record<string, TDataSource>) {
   });
 }
 
+/**
+ * Whether a series is shown before the user chooses: those with units, which
+ * are the measurements; the others are often counters and flags. When none has
+ * units, all are shown, so that the panel is not empty.
+ */
+export function shownByDefault(all: TTimeSeries[], series: TTimeSeries) {
+  return !all.some((item) => item.units) || Boolean(series.units);
+}
+
 /** A time series has no cells to draw: it is not offered for the globe. */
 export function hideTimeSeries(datasources: Record<string, TDataSource>) {
   for (const varname of timeSeriesNames(datasources)) {
